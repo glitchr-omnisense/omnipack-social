@@ -6,7 +6,7 @@ use Base\Social\Entity\SocialPostTarget;
 use Base\Social\Entity\Template;
 use Base\Social\Entity\SocialPost;
 use Omnipost\Platform;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Base\Field\Type\SelectType;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
@@ -45,7 +45,7 @@ class TargetType extends AbstractType
             ->add('caption', TextareaType::class, ['label' => '@social.admin.target.caption', 'required' => false, 'help' => '@social.admin.target.caption_help', 'attr' => ['rows' => 3]])
             ->add('title', TextType::class, ['label' => '@social.admin.target.title', 'required' => false, 'help' => '@social.admin.target.title_help'])
             ->add('tags', TextType::class, ['label' => '@social.admin.target.tags', 'required' => false, 'help' => '@social.admin.target.tags_help'])
-            ->add('template', EntityType::class, ['label' => '@social.admin.target.template', 'class' => Template::class, 'required' => false, 'placeholder' => '@social.admin.target.template_inherit'])
+            ->add('template', SelectType::class, ['label' => '@social.admin.target.template', 'class' => Template::class, 'required' => false, 'placeholder' => '@social.admin.target.template_inherit'])
             ->add(
                 $builder->create('options', FormType::class, ['label' => false, 'required' => false, 'data_class' => null])
                     ->add('share_to_feed', ChoiceType::class, ['label' => '@social.admin.target.share_to_feed', 'required' => false, 'placeholder' => '@social.admin.target.default', 'choices' => ['@social.admin.target.yes' => true, '@social.admin.target.no' => false]])

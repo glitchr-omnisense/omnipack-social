@@ -30,7 +30,7 @@ use Base\Social\Service\Publisher;
 use Omnipost\Exception\OmnipostException;
 use Omnipost\Model\PostKind;
 use Omnipost\PublisherInterface;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Base\Field\Type\SelectType;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
@@ -89,10 +89,10 @@ class SocialPostCrudController extends AbstractCrudController
         yield ImageField::new('image', '@social.admin.post.image')->setColumns(6)->hideOnIndex()->setRequired(false);
         yield TextareaField::new('caption', '@social.admin.post.caption')->setRequired(false)->hideOnIndex();
         yield SelectField::new('tags', '@social.admin.post.tags')->allowMultipleChoices()->allowTags([',', ' ', ';'])->setRequired(false)->setColumns(12)->hideOnIndex()->setHelp('@social.admin.post.tags_help');
-        // Chosen in the list of the site's templates (Symfony's EntityType), not edited from here:
+        // Chosen in the list of the site's templates (omnibase's SelectType), not edited from here:
         // AssociationType embeds the template's own form in the post's.
         yield AssociationField::new('template', '@social.admin.post.template')->setRequired(false)->setColumns(4)->setHelp('@social.admin.post.template_help')
-            ->setFormType(EntityType::class)->setFormTypeOptions(['class' => Template::class, 'placeholder' => '']);
+            ->setFormType(SelectType::class)->setFormTypeOptions(['class' => Template::class, 'placeholder' => '']);
         yield BooleanField::new('useTemplate', '@social.admin.post.use_template')->setColumns(2)->hideOnIndex();
         yield NumberField::new('coverSecond', '@social.admin.post.cover_second')->setColumns(2)->hideOnIndex()->setHelp('@social.admin.post.cover_second_help');
         yield DateTimePickerField::new('scheduledAt', '@social.admin.post.scheduled_at')->setColumns(4)->setRequired(false)->setHelp('@social.admin.post.scheduled_at_help');

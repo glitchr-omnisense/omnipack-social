@@ -15,7 +15,7 @@ use Base\Mapping as ORM;
 use Base\Field\Type\AssociationType;
 use Base\Field\Type\CollectionType;
 use PHPUnit\Framework\TestCase;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Base\Field\Type\SelectType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Forms;
@@ -104,7 +104,7 @@ final class CrudFormsTest extends TestCase
 
             self::assertNotSame([], self::enumsOf(Template::class));
             self::assertFalse(is_a((string) $fields['template']->getFormType(), AssociationType::class, true), 'AssociationType embeds the template\'s form, whose enums it prints in a text input ('.$page.')');
-            self::assertSame(EntityType::class, $fields['template']->getFormType(), $page);
+            self::assertSame(SelectType::class, $fields['template']->getFormType(), $page);
             self::assertSame(Template::class, $fields['template']->getFormTypeOption('class'), $page);
             self::assertFalse($fields['template']->isRequired(), 'a post may name no template');
 

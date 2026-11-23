@@ -7,8 +7,8 @@ order: 10
 
 ## Requirements
 
-What `composer.json` requires: PHP 8.2 or later, `doctrine/orm` 2.15 or 3,
-`omnisense/omnibase` 7.0 or later, `omnibridge/symfony` 3.0 or later, `doctrine/doctrine-bundle`, `omnipack/admin`,
+What `composer.json` requires: PHP 8.2 or later,
+`omnisense/omnibase` 7.2 or later, `omnibridge/symfony` 3.2 or later, `omnipack/admin`,
 `omnisense/omnipost` 1.x, and `symfony/config`, `dependency-injection`, `form`, `http-kernel`,
 `security-bundle`, `process` and `messenger` 6, 7 or 8. Install the omnipost providers the site
 publishes to (`omnipost/instagram`, `omnipost/youtube`...).
@@ -100,6 +100,9 @@ A worker has no request to take the host from: set `framework.router.default_uri
 public address, and keep `/social/media/` reachable from the internet (no access restriction,
 maintenance or launch page on it) - Instagram comes for the film there.
 
+A persistence is installed beside it: omnibridge/doctrine (with doctrine/orm and doctrine/doctrine-bundle) or
+omnibridge/eloquent.
+
 ## The schema and the public files
 
 ```bash
@@ -107,6 +110,12 @@ bin/console doctrine:migrations:diff
 bin/console doctrine:migrations:migrate
 bin/console assets:install
 ```
+
+The persistence is the site's choice (3.0): the bundle requires no Doctrine package. With
+`omnibridge/doctrine` (the site requires `doctrine/orm` and `doctrine/doctrine-bundle` itself), the tables come from a
+migration, as above; with `omnibridge/eloquent`, from the entities' description - `bin/console omnibridge:schema:create`
+on an empty database, `bin/console omnibridge:schema:update --force` after an upgrade. The entities are found by
+themselves on either.
 
 Tables `social_post`, `social_post_target`, `social_template`, `social_media`; the stylesheet
 `bundles/social/css/social.css`.

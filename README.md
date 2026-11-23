@@ -111,7 +111,7 @@ composer require omnipack/social
 ```
 
 Stable releases follow semantic versioning: this installs the latest 2.x, with omnisense/omnibase 7.0 or later
-on Symfony (omnibridge/symfony) and Doctrine ORM (DoctrineBundle), omnipack/admin for the back office. No `minimum-stability` setting is needed.
+on Symfony (omnibridge/symfony) and the site's persistence (omnibridge/doctrine or omnibridge/eloquent), omnipack/admin for the back office. No `minimum-stability` setting is needed.
 
 ```php
 // config/bundles.php
@@ -150,7 +150,7 @@ social:
     check: { delay: 30, attempts: 20 }
 ```
 
-Then `bin/console doctrine:migrations:diff && bin/console doctrine:migrations:migrate`
+Then `bin/console doctrine:migrations:diff && bin/console doctrine:migrations:migrate` - with omnibridge/doctrine; with omnibridge/eloquent, `bin/console omnibridge:schema:create` (the persistence is the site's choice)
 and `bin/console assets:install` (the stylesheet lives in `public/css/social.css`).
 
 ## The accounts
