@@ -10,7 +10,6 @@ use Base\Social\Enum\Fit;
 use Base\Social\Enum\LogoPosition;
 use Base\Social\Form\TargetType;
 use Base\Social\Service\Accounts;
-use Base\Social\Service\Publisher;
 use Base\Mapping as ORM;
 use Base\Field\Type\AssociationType;
 use Base\Field\Type\CollectionType;
@@ -19,7 +18,6 @@ use Base\Field\Type\SelectType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Forms;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -125,7 +123,7 @@ final class CrudFormsTest extends TestCase
     private function posts(): SocialPostCrudController
     {
         $crud = (new \ReflectionClass(SocialPostCrudController::class))->newInstanceWithoutConstructor();
-        $crud->setSocialServices($this->createStub(MessageBusInterface::class), $this->createStub(Publisher::class), $this->accounts());
+        $crud->setSocialServices($this->accounts());
 
         return $crud;
     }

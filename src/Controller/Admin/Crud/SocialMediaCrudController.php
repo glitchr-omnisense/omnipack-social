@@ -2,7 +2,6 @@
 
 namespace Base\Social\Controller\Admin\Crud;
 
-use Base\Admin\Attribute\AdminAction;
 use Base\Admin\Config\Action;
 use Base\Admin\Config\Actions;
 use Base\Admin\Controller\AbstractCrudController;
@@ -15,7 +14,6 @@ use Base\Field\IntegerField;
 use Base\Field\TextareaField;
 use Base\Field\TextField;
 use Base\Social\Entity\SocialMedia;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The account's posts as the last sync read them: what the wall shows.
@@ -64,17 +62,5 @@ class SocialMediaCrudController extends AbstractCrudController
         }
 
         return $actions;
-    }
-
-    #[AdminAction('/{entityId}/visibility')]
-    public function visibility(string $entityId): Response
-    {
-        /** @var SocialMedia $media */
-        $media = $this->findEntity($entityId);
-        $media->setHidden(!$media->isHidden());
-        $this->unitOfWork->flush();
-        $this->addFlash('success', $media->isHidden() ? '@social.admin.media.flash.hidden' : '@social.admin.media.flash.shown');
-
-        return $this->redirectToIndex();
     }
 }

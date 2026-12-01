@@ -2,7 +2,6 @@
 
 namespace Base\Social\Controller\Admin\Crud;
 
-use Base\Admin\Attribute\AdminAction;
 use Base\Admin\Config\Action;
 use Base\Admin\Config\Actions;
 use Base\Admin\Controller\AbstractCrudController;
@@ -22,19 +21,10 @@ use Base\Field\VideoField;
 use Base\Social\Entity\SocialPost;
 use Base\Social\Entity\SocialPostTarget;
 use Base\Social\Entity\Template;
-use Base\Social\Enum\TargetState;
 use Base\Social\Form\TargetType;
-use Base\Social\Message\RenderPostMessage;
 use Base\Social\Service\Accounts;
-use Base\Social\Service\Publisher;
-use Omnipost\Exception\OmnipostException;
 use Omnipost\Model\PostKind;
-use Omnipost\PublisherInterface;
 use Base\Field\Type\SelectType;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\ResponseHeaderBag;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Service\Attribute\Required;
 
 /**
@@ -43,19 +33,16 @@ use Symfony\Contracts\Service\Attribute\Required;
  * template, the hour; below, each network it goes to and what it says
  * there. Then: render (the reels made, to look at in the preview), publish
  * (checked first against what each network takes), retry a network that
- * failed.
+ * failed - pages of their own beside it (Controller\Admin\SocialPost\Preview,
+ * RenderReel, Publish, Retry, Reel); the buttons are here.
  */
 class SocialPostCrudController extends AbstractCrudController
 {
-    private MessageBusInterface $bus;
-    private Publisher $publisher;
     private Accounts $accounts;
 
     #[Required]
-    public function setSocialServices(MessageBusInterface $bus, Publisher $publisher, Accounts $accounts): void
+    public function setSocialServices(Accounts $accounts): void
     {
-        $this->bus = $bus;
-        $this->publisher = $publisher;
         $this->accounts = $accounts;
     }
 
@@ -125,136 +112,5 @@ class SocialPostCrudController extends AbstractCrudController
         }
 
         return $post;
-    }
-
-    /** The reels made again (Messenger: the worker renders), to be looked at before they leave. */
-    #[AdminAction('/{entityId}/render')]
-    public function renderReel(string $entityId): Response
-    {
-        /** @var SocialPost $post */
-        $post = $this->findEntity($entityId);
-        if (!$post->getEnabledTargets()) {
-            $this->addFlash('danger', '@social.admin.post.flash.no_target');
-
-            return $this->redirectToPreview($entityId);
-        }
-        $this->bus->dispatch(new RenderPostMessage((int) $post->getId()));
-        $this->addFlash('success', '@social.admin.post.flash.rendering');
-
-        return $this->redirectToPreview($entityId);
-    }
-
-    /**
-     * Sent to every enabled network - after each was checked against what
-     * the network takes: one refusal and nothing leaves, the reasons shown.
-     * Rendered first when it is not yet.
-     */
-    #[AdminAction('/{entityId}/publish')]
-    public function publish(string $entityId): Response
-    {
-        /** @var SocialPost $post */
-        $post = $this->findEntity($entityId);
-        $targets = $post->getEnabledTargets();
-        if (!$targets) {
-            $this->addFlash('danger', '@social.admin.post.flash.no_target');
-
-            return $this->redirectToPreview($entityId);
-        }
-
-        $refusals = [];
-        foreach ($targets as $target) {
-            foreach ($this->publisher->validate($target) as $violation) {
-                $refusals[] = $target->getPlatformLabel().' · '.$violation;
-            }
-        }
-        if ($refusals) {
-            // The admin prints flashes as HTML: the reasons are escaped here, one a line.
-            $this->addFlash('danger', implode('<br>', array_map('htmlspecialchars', $refusals)));
-
-            return $this->redirectToPreview($entityId);
-        }
-
-        $rendered = array_filter($targets, fn (SocialPostTarget $target) => TargetState::RENDERED === $target->getState() && $target->hasRendering());
-        if (\count($rendered) === \count($targets)) {
-            $this->publisher->dispatchPublish($post);
-        } else {
-            $this->bus->dispatch(new RenderPostMessage((int) $post->getId(), true));
-        }
-        $this->addFlash('success', $post->getScheduledAt() && $post->getScheduledAt() > new \DateTime() ? '@social.admin.post.flash.scheduled' : '@social.admin.post.flash.publishing');
-
-        return $this->redirectToPreview($entityId);
-    }
-
-    /** One network sent again - its film rendered again first if it is gone. */
-    #[AdminAction('/{entityId}/retry/{target}', requirements: ['target' => '\d+'])]
-    public function retry(string $entityId, int $target): Response
-    {
-        /** @var SocialPost $post */
-        $post = $this->findEntity($entityId);
-        $found = null;
-        foreach ($post->getTargets() as $candidate) {
-            if ($candidate->getId() === $target) {
-                $found = $candidate;
-            }
-        }
-        if (null === $found) {
-            throw $this->createNotFoundException();
-        }
-        $this->publisher->retry($found);
-        $this->addFlash('success', '@social.admin.post.flash.retried');
-
-        return $this->redirectToPreview($entityId);
-    }
-
-    /** Each network: its reel, its cover, what the network would refuse, where it is. */
-    #[AdminAction('/{entityId}/preview', methods: ['GET'])]
-    public function preview(string $entityId): Response
-    {
-        /** @var SocialPost $post */
-        $post = $this->findEntity($entityId);
-        $rows = [];
-        foreach ($post->getTargets() as $target) {
-            $capabilities = null;
-            try {
-                $provider = $this->accounts->provider((string) $target->getPlatform());
-                $capabilities = $provider instanceof PublisherInterface ? $provider->capabilities() : null;
-            } catch (OmnipostException) {
-            }
-            $rows[] = [
-                'target' => $target,
-                'violations' => $target->isEnabled() ? $this->publisher->validate($target) : [],
-                'capabilities' => $capabilities,
-                'connected' => $this->accounts->has((string) $target->getPlatform()) && $this->accounts->connected((string) $target->getPlatform()),
-            ];
-        }
-
-        return $this->renderCrud('@Social/admin/post/preview.html.twig', [
-            'post' => $post,
-            'rows' => $rows,
-        ]);
-    }
-
-    /** The rendered film or its cover, for the preview: the back office's own way to it, open whatever the state. */
-    #[AdminAction('/{entityId}/reel/{target}/{what}', methods: ['GET'], requirements: ['target' => '\d+', 'what' => 'video|cover'])]
-    public function reel(string $entityId, int $target, string $what): Response
-    {
-        /** @var SocialPost $post */
-        $post = $this->findEntity($entityId);
-        foreach ($post->getTargets() as $candidate) {
-            if ($candidate->getId() !== $target) {
-                continue;
-            }
-            $path = 'cover' === $what ? $candidate->getCoverPath() : $candidate->getRenderedPath();
-            if ($path && is_file($path)) {
-                return new BinaryFileResponse($path, 200, ['Cache-Control' => 'private, no-cache'], false, ResponseHeaderBag::DISPOSITION_INLINE);
-            }
-        }
-
-        throw $this->createNotFoundException();
-    }
-
-    private function redirectToPreview(string $entityId): Response
-    {
-        return $this->redirect($this->adminUrlGenerator->setController(static::class)->setAction('preview')->setEntityId($entityId)->generateUrl());
     }
 }
